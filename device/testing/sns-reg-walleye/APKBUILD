@@ -1,0 +1,31 @@
+pkgname=sns-reg-walleye
+pkgver=0.1_git20250706
+pkgrel=0
+pkgdesc="Qualcomm sensor registry server for the Pixel 2 handset registry"
+url="https://gitlab.com/msm8996-mainline/sns-reg"
+arch="aarch64"
+license="GPL-3.0-or-later"
+makedepends="qrtr-dev"
+options="!check"  # requires the handset sensor DSP
+_commit=4d238e5f0baba3fb77456fe2bffbf8e8f18a71a0
+_port=0d62af2af5e72333a4d0e635f8bf338f191d4cc3
+source="$url/-/archive/$_commit/sns-reg-$_commit.tar.gz
+	https://raw.githubusercontent.com/porthole-dev/pmaports/$_port/main/sns-reg/0001-Serve-raw-sns.reg-slices.patch
+	0002-check-group-size-and-line-buffer-log.patch
+	"
+builddir="$srcdir/sns-reg-$_commit"
+
+build() {
+	$CC $CFLAGS main.c qmi/sns_reg.c map.c $LDFLAGS -lqrtr -o sns-reg
+}
+
+package() {
+	install -Dm755 sns-reg "$pkgdir/usr/libexec/walleye/sns-reg"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
+
+sha512sums="
+5174bd26f74a1a332c526823c661592b831ee0719c2eb373ed6d40863214f24bea92a4d51567333187a05815a35243a25f5d7b4e174f3995c5c00d70afcad83e  sns-reg-4d238e5f0baba3fb77456fe2bffbf8e8f18a71a0.tar.gz
+aab37e6a488782e965f47c6d4d7eae46942364ef3aaa5f571c3e742a89a5c06440aa0b0f925a8c7ef77237ff0b84bada0fb60425de167660665e21fd031a15ca  0001-Serve-raw-sns.reg-slices.patch
+12a640a2f02bc4c0dfb09658ad587031046320e2c146dd758dc5fa3165d604881cd58503327c9b37df773e276274b6fdfb81cba6d6635854a19e6c2cb346a138  0002-check-group-size-and-line-buffer-log.patch
+"

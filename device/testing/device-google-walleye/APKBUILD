@@ -1,0 +1,25 @@
+maintainer="Henrik Vatnar <1126010+henrik-vatnar@users.noreply.github.com>"
+pkgname=device-google-walleye
+pkgdesc="Google Pixel 2 (RAM console)"
+pkgver=1
+pkgrel=0
+url="https://github.com/henrik-vatnar/cheip-lab"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck pmb:cross-native"
+depends="linux-google-walleye postmarketos-base"
+makedepends="devicepkg-dev"
+source="deviceinfo kernel-cmdline.conf"
+
+build() {
+	devicepkg_build "$startdir" "$pkgname"
+}
+
+package() {
+	devicepkg_package "$startdir" "$pkgname"
+}
+
+sha512sums="
+dfbcfe0bc62ec2ecfc6b891b0f2b9fcc0eb42c41b20535498e2eb4e3efa9041e0d922f8a2e0919448ec7750a9cba5ebb4021bd8b0fe463ab9690e8083f9c1066  deviceinfo
+e125e7007bd695965953fa27d1a8e9880b7f87af43909b04ac3409f1b60f844aab705b79bfb5fe06a59ce55c8615de78bdaf8f98a44d22853ade1249ba0ca631  kernel-cmdline.conf
+"

@@ -1,0 +1,85 @@
+maintainer="Henrik Vatnar <1126010+henrik-vatnar@users.noreply.github.com>"
+_flavor=google-walleye
+pkgname=linux-$_flavor
+pkgver=7.4_rc5
+pkgrel=1
+pkgdesc="Mainline kernel for Google Pixel 2 RAM boots (read-only UFS)"
+url="https://github.com/henrik-vatnar/linux"
+arch="aarch64"
+license="GPL-2.0-only"
+options="!check !strip !tracedeps pmb:cross-native"
+makedepends="
+	bash bc bison clang clang-libclang coreutils dtc elfutils-dev flex
+	gawk linux-headers lld llvm openssl-dev perl python3 rust rust-bindgen rust-src
+"
+_commit=6806b5e3310b7085c89ea9fe3ac61b69a670038c
+_config=config-$_flavor.aarch64
+source="
+	linux-$_commit.tar.gz::$url/archive/$_commit.tar.gz
+	$_config
+	compose-dtb
+	msm8998-google-walleye-composed.dts
+	msm8998-google-walleye-composed-base.dts
+	msm8998-google-walleye-composed-stubs.dtsi
+	gpu-power.dtsi
+	gpu-id.dtsi
+	ipa-layout.dtsi
+	ipa.dtsi
+	wifi-trial.dtsi
+	wifi-modules
+"
+builddir="$srcdir/linux-$_commit"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+}
+
+_modules() {
+	printf '%s\n' drivers/soc/qcom/rmtfs_mem.ko drivers/net/ipa/ipa.ko
+	cat "$srcdir/wifi-modules"
+}
+
+build() {
+	unset LDFLAGS
+	export ARCH=arm64 LLVM=1 LOCALVERSION=
+	export KBUILD_BUILD_USER=pixel2 KBUILD_BUILD_HOST=builder KBUILD_BUILD_VERSION=1
+	export KBUILD_BUILD_TIMESTAMP="2026-12-05 00:00:00 UTC"
+	make olddefconfig
+	grep -qx 'CONFIG_USB_CONFIGFS_ECM=y' .config
+	grep -qx '# CONFIG_SCSI_UFS_BSG is not set' .config
+	make Image.gz
+	# Build the modules together so modpost resolves inter-module symbols.
+	make $(_modules)
+	bash "$srcdir/compose-dtb" "$builddir" "$srcdir" "$builddir/board.dtb"
+	bash "$srcdir/compose-dtb" "$builddir" "$srcdir" "$builddir/board-wifi.dtb" wifi
+}
+
+package() {
+	local release=$(cat include/config/kernel.release)
+	install -Dm644 arch/arm64/boot/Image.gz "$pkgdir/boot/vmlinuz"
+	install -Dm644 board.dtb "$pkgdir/boot/dtbs/qcom/msm8998-google-walleye-composed.dtb"
+	install -Dm644 board-wifi.dtb "$pkgdir/boot/dtbs/qcom/msm8998-google-walleye-wifi.dtb"
+	install -Dm644 .config "$pkgdir/boot/config-$_flavor"
+	install -Dm644 include/config/kernel.release "$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+	local mod
+	for mod in $(_modules); do
+		install -Dm644 "$mod" "$pkgdir/usr/lib/modules/$release/kernel/$mod"
+	done
+	install -m644 modules.builtin modules.builtin.modinfo "$pkgdir/usr/lib/modules/$release/"
+}
+
+sha512sums="
+9d1b4c8499aa7feb0a2f0eae0a8c667cafb6e8f7c202905671eaee1e2c18355f547b1ee810fef71d5204467f7404d50a38f51efd0822a8854b7297e07a409b67  linux-6806b5e3310b7085c89ea9fe3ac61b69a670038c.tar.gz
+8621f1929fa850eae9f120dcf376570848a32b7eb5cb7758cd7a0dd6a1fad8502bfedde00036cd128b81e63967b62fa10fe4c68a74a9ee0dbe332156fbbf4896  config-google-walleye.aarch64
+00bba450407734201bcd1d6ff2490727678e9406654d0f667863fa7d51c2ab39c25bbc73a5b233dc7d8c81627ddea746cdd41afcdd84b9661c143f0be94d2a2b  compose-dtb
+955cb856c1b90b052df8cbd33fe26e50757d1e82cf97f44c5d9a8b0d3e0d4b9833d40cc1324287bf946797f0b9f7ff1604331ce8967a798542ff8bcaf6bab128  msm8998-google-walleye-composed.dts
+5b1bed3ebc22c1e088d7377cdcfaee466a192f1d23c8c608cdadb504cd018a23cca2b7039cc5386ca5bb53611453a4bc3f9e8a183ce12a1e1d0246b9f09cde55  msm8998-google-walleye-composed-base.dts
+cf19c158f0f3211a9631fe58ec414aa615fde5a5c918fa82082549f0f1103a43ed71913b643d9980d3bedbde3ff745ab7c6573239af9d2104d06080b92795cb8  msm8998-google-walleye-composed-stubs.dtsi
+ba9ee99fef522e892fa280df63550dee0d0ba90e01b3d29a5a8927705430a2c9fc10ef85cf1955a4a617c4ec7aaef6c8fe1aeeae4707b1b215ac803bea04f9e4  gpu-power.dtsi
+45aed12e42f4f69dfb545a99abcb1ccc3870eb5b6226da49ded396f610d31400c422855b6869475a586d8a6841bfeff15427c9f380f197af86d875669534d8ba  gpu-id.dtsi
+9ff04a33267997e066eb7925c05971fac38dc24e944f69e065236c69b307902fab132cdc7d13c5ccb20a24bc21316b8c3cfe9d95e1d9b8522a0923ee54d316ff  ipa-layout.dtsi
+fc2338a688bd2cb8bc1bf4afe10ab1c7a96877cb9625998005a8ded4ab27234ca4adcb5f5e688b2c727e962c534fb02df12c75bc470bcade7dc369e1862e2c2e  ipa.dtsi
+1ae5bd67f03c39fb0394d35d2ec0c1a928ce55ea4d646be2a7c378ee114b7d2bc487c5b220d469bf3b81e5ac71a671d0e340389c2a9268e76d3d114b2346d246  wifi-trial.dtsi
+2bd7d242e51040417024622feba93514a77fcc71d63c76537d20a71662a5fe9dd5204444fc36f64424105f618891a779fb3eef7b9448ec547ca0ae021138d671  wifi-modules
+"

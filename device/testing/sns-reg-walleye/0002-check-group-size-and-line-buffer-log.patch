@@ -1,0 +1,19 @@
+--- a/main.c
++++ b/main.c
+@@ -87,7 +87,7 @@
+ 
+ 		if (sscanf(line, "%hu %hu %hu", &s->id, &s->addr, &s->size) != 3)
+ 			continue;
+-		if ((size_t)s->addr + s->size > reg_blob_len) {
++		if (!s->size || s->size > SNS_REG_GROUP_DATA_MAX_LEN || (size_t)s->addr + s->size > reg_blob_len) {
+ 			fprintf(stderr, "Group %u overruns the registry, dropped\n", s->id);
+ 			continue;
+ 		}
+@@ -204,6 +204,7 @@
+ 	struct sns_reg_group_req request;
+ 	int ret;
+ 
++	setvbuf(stdout, NULL, _IOLBF, 0);
+ 	if (load_registry())
+ 		return 1;
+ 
