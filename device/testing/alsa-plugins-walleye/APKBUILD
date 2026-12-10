@@ -1,0 +1,26 @@
+pkgname=alsa-plugins-walleye
+pkgver=1
+pkgrel=1
+pkgdesc="Recover intermittent flat starts of the Google Pixel 2 built-in microphone"
+url="https://github.com/henrik-vatnar/cheip-lab"
+arch="aarch64"
+license="MIT"
+makedepends="alsa-lib-dev"
+options="!check"  # requires the handset's DMIC and Q6ASM capture device
+source="walleye-mic.c 61-walleye-mic.conf"
+builddir="$srcdir"
+
+build() {
+	$CC $CFLAGS -DPIC -fPIC -shared -Wall -Wextra -o libasound_module_pcm_walleye_mic.so \
+		walleye-mic.c $LDFLAGS -Wl,-z,defs -lasound
+}
+
+package() {
+	install -Dm755 libasound_module_pcm_walleye_mic.so \
+		"$pkgdir/usr/lib/alsa-lib/libasound_module_pcm_walleye_mic.so"
+	install -Dm644 61-walleye-mic.conf "$pkgdir/etc/alsa/conf.d/61-walleye-mic.conf"
+}
+sha512sums="
+dfe4712ac1c0d910da4c8b14db804b740fd6f689c3dc7b2e69c1be1c2dfc417b2fe7bbd383dbb9845f7c217633eb2ef3481d105b61dcb6a4a11f5dc12093e5a6  walleye-mic.c
+8a07b9bb655ee165424c69442635ad5ff76ee33f4bcd221966e51d2aa1adf516e986c14e95cb3b0ffeae7804888d2c404c0fbcadf5c95480e6346b32a7468472  61-walleye-mic.conf
+"
