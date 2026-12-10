@@ -14,7 +14,7 @@
 
 maintainer="Clayton Craft <craftyguy@postmarketos.org>"
 pkgname=systemd
-pkgver=263_rc1
+pkgver=263_rc2
 _pkgver="${pkgver/_/-}"
 # pkgrel must match systemd-stage0!
 pkgrel=0
@@ -183,6 +183,12 @@ subpackages="
 	$pkgname-journald-zsh-completion:journald_zcomp:noarch
 	$pkgname-journald-bash-completion:journald_bcomp:noarch
 
+	$pkgname-container
+	$pkgname-container-zsh-completion:container_zcomp:noarch
+	$pkgname-container-bash-completion:container_bcomp:noarch
+
+	$pkgname-imds
+
 	$pkgname-libs
 	$pkgname-shared
 
@@ -214,7 +220,6 @@ fi
 source="
 	$pkgname-$pkgver.tar.gz::https://github.com/systemd/systemd/archive/refs/tags/v$_pkgver.tar.gz
 	wired.network
-	0001-test-mount-util-tolerate-ESTALE-from-path_is_network.patch
 	"
 builddir=${_upstream_srcdir:-"$srcdir/$pkgname-$_pkgver"}
 _meson_builddir=${_meson_builddir:-build}
@@ -552,6 +557,95 @@ journald_zcomp() {
 	_default_zshcomp _journalctl
 }
 
+container() {
+	pkgdesc="systemd container and VM management tools"
+	depends="$pkgname=$pkgver-r$pkgrel"
+
+	amove usr/bin/importctl
+	amove usr/bin/machinectl
+	amove usr/bin/systemd-nspawn
+	amove usr/lib/systemd/oci-registry
+	amove usr/lib/systemd/system-generators/systemd-import-generator
+	amove usr/lib/systemd/system/dbus-org.freedesktop.import1.service
+	amove usr/lib/systemd/system/dbus-org.freedesktop.machine1.service
+	amove usr/lib/systemd/system/imports-pre.target
+	amove usr/lib/systemd/system/imports.target
+	amove usr/lib/systemd/system/machine.slice
+	amove usr/lib/systemd/system/machines.target
+	amove usr/lib/systemd/system/machines.target.wants/var-lib-machines.mount
+	amove usr/lib/systemd/system/remote-fs.target.wants/var-lib-machines.mount
+	amove usr/lib/systemd/system/sockets.target.wants/systemd-importd.socket
+	amove usr/lib/systemd/system/sockets.target.wants/systemd-machined.socket
+	amove usr/lib/systemd/system/sysinit.target.wants/imports.target
+	amove usr/lib/systemd/system/systemd-importd.service
+	amove usr/lib/systemd/system/systemd-importd.socket
+	amove usr/lib/systemd/system/systemd-machined.service
+	amove usr/lib/systemd/system/systemd-machined.socket
+	amove usr/lib/systemd/system/systemd-nspawn@.service
+	amove usr/lib/systemd/system/var-lib-machines.mount
+	amove usr/lib/systemd/systemd-export
+	amove usr/lib/systemd/systemd-importd
+	amove usr/lib/systemd/systemd-machined
+	amove usr/lib/systemd/user/dbus-org.freedesktop.import1.service
+	amove usr/lib/systemd/user/dbus-org.freedesktop.machine1.service
+	amove usr/lib/systemd/user/machine.slice
+	amove usr/lib/systemd/user/machines.target
+	amove usr/lib/systemd/user/sockets.target.wants/systemd-importd.socket
+	amove usr/lib/systemd/user/sockets.target.wants/systemd-machined.socket
+	amove usr/lib/systemd/user/systemd-importd.service
+	amove usr/lib/systemd/user/systemd-importd.socket
+	amove usr/lib/systemd/user/systemd-machined.service
+	amove usr/lib/systemd/user/systemd-machined.socket
+	amove usr/lib/systemd/user/systemd-nspawn@.service
+	amove usr/lib/tmpfiles.d/systemd-nspawn.conf
+	amove usr/share/dbus-1/interfaces/org.freedesktop.import1.*
+	amove usr/share/dbus-1/interfaces/org.freedesktop.machine1.*
+	amove usr/share/dbus-1/services/org.freedesktop.import1.service
+	amove usr/share/dbus-1/services/org.freedesktop.machine1.service
+	amove usr/share/dbus-1/system-services/org.freedesktop.import1.service
+	amove usr/share/dbus-1/system-services/org.freedesktop.machine1.service
+	amove usr/share/dbus-1/system.d/org.freedesktop.import1.conf
+	amove usr/share/dbus-1/system.d/org.freedesktop.machine1.conf
+	amove usr/share/polkit-1/actions/org.freedesktop.import1.policy
+	amove usr/share/polkit-1/actions/org.freedesktop.machine1.policy
+
+	if [ "$_systemd_upstream" = 1 ]; then
+		amove usr/bin/systemd-vmspawn
+		amove usr/lib/systemd/system/systemd-vmspawn@.service
+		amove usr/lib/systemd/user/systemd-vmspawn@.service
+	fi
+}
+
+container_bcomp() {
+	_default_bashcomp importctl
+	_default_bashcomp machinectl
+	_default_bashcomp systemd-nspawn
+
+	if [ "$_systemd_upstream" = 1 ]; then
+		_default_bashcomp systemd-vmspawn
+	fi
+}
+
+container_zcomp() {
+	_default_zshcomp _machinectl
+	_default_zshcomp _systemd-nspawn
+
+	if [ "$_systemd_upstream" = 1 ]; then
+		_default_zshcomp _systemd-vmspawn
+	fi
+}
+
+imds() {
+	pkgdesc="systemd instance metadata service tools"
+	depends="$pkgname-networkd=$pkgver-r$pkgrel"
+
+	amove usr/lib/systemd/system-generators/systemd-imds-generator
+	amove usr/lib/systemd/system/systemd-imds*
+	amove usr/lib/systemd/systemd-imds*
+	amove usr/lib/sysusers.d/systemd-imds.conf
+	amove usr/share/polkit-1/actions/io.systemd.imds.policy
+}
+
 tests() {
 	depends="$pkgname=$pkgver-r$pkgrel"
 
@@ -660,7 +754,6 @@ _resolve_packages() {
 
 
 sha512sums="
-a48a6ca1e4d0dabb5eba2aa58ed1e544d0a20eafbcc44ec40522fdb00f1a3f8cbac246c2df04e96cb860818a06e8d246bac25f05a044cac101a86954356707a8  systemd-263_rc1.tar.gz
+c4fea0d15c4eb06bc91c88ef4f93c02f75a744aca361560c3d9c737fe8a15ddbe919f58050fa02e74afb582a15b70d8d01203f583e430af5685458aaadc135f4  systemd-263_rc2.tar.gz
 81c897fed8a3fbfb67ec591b2398a5d65e4af1b3ef379376c157c98d71f085b707f8ebc896d5571a94f99f8fc84fd6b43e3b879ca9b0d57fc6c4596034c7a777  wired.network
-22518d7760d20fbd59fb009403a596b81e87d054f6856617e5a2f3ebf07c92e2ee8e783a82193591bb55038c4903334a9d98a69c3a23b8ce1700513636ee8a6d  0001-test-mount-util-tolerate-ESTALE-from-path_is_network.patch
 "
